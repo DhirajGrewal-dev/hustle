@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <defs>
+    <clipPath id="icon-shape">
+      <rect x="3" y="3" width="154" height="154" rx="28" />
+    </clipPath>
+  </defs>
+  <rect width="160" height="160" fill="#050505" />
+  <image href="hustle-logo.png" x="0" y="0" width="160" height="160" preserveAspectRatio="xMidYMid slice" clip-path="url(#icon-shape)" />
+  <rect x="3" y="3" width="154" height="154" rx="28" fill="none" stroke="#f1c969" stroke-width="2" />
+</svg>

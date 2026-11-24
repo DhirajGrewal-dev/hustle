@@ -1,0 +1,203 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: account
+    description: Authenticated account data
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /me/state:
+    get:
+      operationId: getHustleState
+      tags: [account]
+      summary: Get the signed-in user's saved Hustle state
+      responses:
+        "200":
+          description: Saved state, or null for a new account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HustleStateResponse"
+        "401":
+          description: Authentication required
+    post:
+      operationId: importHustleState
+      tags: [account]
+      summary: Import browser progress only if the account has no saved state
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HustleState"
+      responses:
+        "200":
+          description: Imported state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HustleStateResponse"
+        "409":
+          description: Account state already exists
+        "401":
+          description: Authentication required
+    put:
+      operationId: saveHustleState
+      tags: [account]
+      summary: Save the signed-in user's complete Hustle state
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HustleState"
+      responses:
+        "200":
+          description: Saved state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HustleStateResponse"
+        "400":
+          description: Invalid state
+        "401":
+          description: Authentication required
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    HustleStateResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        state:
+          anyOf:
+            - $ref: "#/components/schemas/HustleState"
+            - type: "null"
+        updatedAt:
+          type: ["string", "null"]
+          format: date-time
+      required: [state, updatedAt]
+    HustleState:
+      type: object
+      additionalProperties: false
+      properties:
+        goals:
+          type: array
+          maxItems: 500
+          items:
+            $ref: "#/components/schemas/HustleGoal"
+        habits:
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/HustleHabit"
+        focusSessions:
+          type: array
+          maxItems: 2000
+          items:
+            $ref: "#/components/schemas/HustleFocusSession"
+        visionItems:
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/HustleVisionItem"
+        reflections:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: "#/components/schemas/HustleReflection"
+        activeFocus:
+          anyOf:
+            - $ref: "#/components/schemas/HustleActiveFocus"
+            - type: "null"
+      required: [goals, habits, focusSessions, visionItems, reflections, activeFocus]
+    HustleGoal:
+      type: object
+      additionalProperties: false
+      properties:
+        id: { type: string, minLength: 1, maxLength: 100 }
+        title: { type: string, minLength: 1, maxLength: 100 }
+        dueDate: { type: string, format: date }
+        completedAt: { type: string, format: date-time }
+        priority: { type: string, enum: [gentle, steady, important] }
+      required: [id, title, dueDate, priority]
+    HustleHabit:
+      type: object
+      additionalProperties: false
+      properties:
+        id: { type: string, minLength: 1, maxLength: 100 }
+        name: { type: string, minLength: 1, maxLength: 70 }
+        category: { type: string, minLength: 1, maxLength: 40 }
+        color: { type: string, pattern: "^#[0-9a-fA-F]{6}$" }
+        createdAt: { type: string, minLength: 1, maxLength: 40 }
+        completedDates:
+          type: array
+          maxItems: 4000
+          items: { type: string, format: date }
+        targetDays: { type: integer, minimum: 2, maximum: 7 }
+      required: [id, name, category, color, createdAt, completedDates, targetDays]
+    HustleFocusSession:
+      type: object
+      additionalProperties: false
+      properties:
+        id: { type: string, minLength: 1, maxLength: 100 }
+        startedAt: { type: string, format: date-time }
+        plannedMinutes: { type: integer, minimum: 5, maximum: 45 }
+        completedSeconds: { type: integer, minimum: 1, maximum: 2700 }
+      required: [id, startedAt, plannedMinutes, completedSeconds]
+    HustleVisionItem:
+      type: object
+      additionalProperties: false
+      properties:
+        id: { type: string, minLength: 1, maxLength: 100 }
+        title: { type: string, minLength: 1, maxLength: 70 }
+        description: { type: string, minLength: 1, maxLength: 220 }
+        category: { type: string, minLength: 1, maxLength: 40 }
+        color: { type: string, pattern: "^#[0-9a-fA-F]{6}$" }
+      required: [id, title, description, category, color]
+    HustleReflection:
+      type: object
+      additionalProperties: false
+      properties:
+        id: { type: string, minLength: 1, maxLength: 100 }
+        date: { type: string, format: date }
+        mood: { type: string, enum: [Hopeful, Okay, Tired, Stressed, Proud] }
+        message: { type: string, minLength: 1, maxLength: 500 }
+        nextStep: { type: string, maxLength: 220 }
+      required: [id, date, mood, message, nextStep]
+    HustleActiveFocus:
+      type: object
+      additionalProperties: false
+      properties:
+        startedAt: { type: number, minimum: 0 }
+        plannedMinutes: { type: integer, minimum: 5, maximum: 45 }
+        elapsedBefore: { type: integer, minimum: 0, maximum: 2700 }
+        running: { type: boolean }
+      required: [startedAt, plannedMinutes, elapsedBefore, running]
+
